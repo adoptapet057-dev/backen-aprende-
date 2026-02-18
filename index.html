@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Backend TechStore Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --surface2: #21262d;
+            --gold: #f0c040;
+            --gold-dim: rgba(240,192,64,0.15);
+            --blue: #79c0ff;
+            --green: #56d364;
+            --red: #f85149;
+            --orange: #ffa657;
+            --text: #e6edf3;
+            --text-dim: #8b949e;
+            --border: rgba(255,255,255,0.08);
+            --radius: 12px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Syne', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* TOP BAR */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(13,17,23,0.95);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .topbar-title {
+            font-size: 1rem;
+            font-weight: 800;
+            color: var(--gold);
+            letter-spacing: 0.02em;
+            flex: 1;
+        }
+
+        .back-btn {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: 'Syne', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 7px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .back-btn.visible { display: flex; }
+        .back-btn:active { background: var(--gold-dim); color: var(--gold); }
+
+        /* VIEWS */
+        .view { display: none; }
+        .view.active { display: block; }
+
+        /* TREE VIEW */
+        .tree-header {
+            padding: 20px 16px 10px;
+        }
+
+        .tree-header h2 {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+        }
+
+        .tree-list {
+            padding: 8px 0 80px;
+        }
+
+        .tree-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 13px 16px;
+            cursor: pointer;
+            border-left: 3px solid transparent;
+            transition: all 0.15s;
+            position: relative;
+        }
+
+        .tree-item:active {
+            background: var(--gold-dim);
+            border-left-color: var(--gold);
+        }
+
+        .tree-item::after {
+            content: '›';
+            position: absolute;
+            right: 16px;
+            font-size: 1.2rem;
+            color: var(--text-dim);
+            opacity: 0.5;
+        }
+
+        .tree-item.folder::after { display: none; }
+
+        .tree-item .icon {
+            font-size: 1.2rem;
+            width: 28px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .tree-item .label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.88rem;
+            flex: 1;
+        }
+
+        .tree-item.folder .label { color: var(--blue); font-weight: 700; }
+        .tree-item.file .label { color: var(--green); }
+        .tree-item.config .label { color: #e8b4d0; }
+
+        .indent-1 { padding-left: 30px; }
+        .indent-2 { padding-left: 52px; }
+        .indent-3 { padding-left: 74px; }
+
+        /* Section separators */
+        .tree-divider {
+            height: 1px;
+            background: var(--border);
+            margin: 4px 16px;
+        }
+
+        .tree-section-label {
+            padding: 10px 16px 4px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+        }
+
+        /* Collapse toggle */
+        .folder-toggle {
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .folder-toggle .toggle-icon {
+            transition: transform 0.2s;
+            font-size: 0.7rem;
+            color: var(--text-dim);
+        }
+
+        .folder-toggle.collapsed .toggle-icon { transform: rotate(-90deg); }
+
+        .folder-children {
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .folder-children.collapsed { max-height: 0 !important; }
+
+        /* CONTENT VIEW */
+        .content-view {
+            padding: 16px 16px 80px;
+        }
+
+        .content-breadcrumb {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            color: var(--text-dim);
+            margin-bottom: 16px;
+            word-break: break-all;
+        }
+
+        .content-hero {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid var(--gold-dim);
+        }
+
+        .content-hero .emoji {
+            font-size: 2.8rem;
+            line-height: 1;
+        }
+
+        .content-hero h1 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--gold);
+            word-break: break-all;
+        }
+
+        .section-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-bottom: 12px;
+            border-left: 3px solid var(--gold);
+        }
+
+        .section-card.analogy { border-left-color: var(--blue); background: rgba(121,192,255,0.05); }
+        .section-card.warning { border-left-color: var(--red); background: rgba(248,81,73,0.05); }
+        .section-card.success { border-left-color: var(--green); background: rgba(86,211,100,0.05); }
+
+        .section-card h2 {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-dim);
+            margin-bottom: 10px;
+        }
+
+        .section-card.analogy h2 { color: var(--blue); }
+        .section-card.warning h2 { color: var(--red); }
+        .section-card.success h2 { color: var(--green); }
+
+        .section-card p {
+            font-size: 0.95rem;
+            line-height: 1.65;
+            color: var(--text);
+        }
+
+        .section-card p code,
+        .section-card li code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            background: var(--surface2);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: var(--orange);
+        }
+
+        .section-card ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .section-card ul li {
+            font-size: 0.92rem;
+            line-height: 1.6;
+            padding: 6px 0 6px 20px;
+            position: relative;
+            color: var(--text);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .section-card ul li:last-child { border-bottom: none; }
+
+        .section-card ul li::before {
+            content: '▸';
+            position: absolute;
+            left: 0;
+            color: var(--gold);
+            font-size: 0.8rem;
+            top: 8px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 10px 18px;
+            border-radius: 100px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.82rem;
+            font-weight: 700;
+            margin-top: 4px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .badge-yes { background: rgba(86,211,100,0.15); color: var(--green); border: 1px solid var(--green); }
+        .badge-no { background: rgba(248,81,73,0.15); color: var(--red); border: 1px solid var(--red); }
+        .badge-important { background: rgba(255,166,87,0.15); color: var(--orange); border: 1px solid var(--orange); }
+
+        /* Home prompt */
+        .home-prompt {
+            margin: 16px;
+            padding: 20px;
+            background: var(--surface);
+            border-radius: var(--radius);
+            border: 1px dashed rgba(240,192,64,0.3);
+            text-align: center;
+        }
+
+        .home-prompt .big-emoji { font-size: 3rem; margin-bottom: 10px; }
+        .home-prompt h3 { color: var(--gold); font-size: 1rem; margin-bottom: 6px; }
+        .home-prompt p { color: var(--text-dim); font-size: 0.85rem; line-height: 1.5; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(240,192,64,0.3); border-radius: 4px; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(24px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .content-view { animation: slideIn 0.25s ease-out; }
+    </style>
+</head>
+<body>
+
+<div class="topbar">
+    <button class="back-btn" id="backBtn" onclick="showTree()">← Atrás</button>
+    <div class="topbar-title" id="topbarTitle">📂 Backend TechStore Pro</div>
+</div>
+
+<!-- TREE VIEW -->
+<div class="view active" id="treeView">
+    <div class="home-prompt">
+        <div class="big-emoji">📂</div>
+        <h3>Estructura del Backend</h3>
+        <p>Toca cualquier archivo o carpeta para ver su explicación detallada</p>
+    </div>
+
+    <div class="tree-list">
+
+        <div class="tree-item folder" data-item="backend">
+            <span class="icon">📁</span>
+            <span class="label">backend/</span>
+        </div>
+
+        <!-- LOGS -->
+        <div class="tree-item folder indent-1 folder-toggle" data-folder="logs-group">
+            <span class="icon">📋</span>
+            <span class="label">logs/</span>
+            <span class="toggle-icon">▾</span>
+        </div>
+        <div class="folder-children" id="logs-group" style="max-height:500px">
+            <div class="tree-item file indent-2" data-item="logs">
+                <span class="icon">📄</span>
+                <span class="label">combined-YYYY-MM-DD.log</span>
+            </div>
+        </div>
+
+        <!-- NODE_MODULES -->
+        <div class="tree-item folder indent-1" data-item="node_modules">
+            <span class="icon">📦</span>
+            <span class="label">node_modules/</span>
+        </div>
+
+        <!-- SRC -->
+        <div class="tree-item folder indent-1 folder-toggle" data-folder="src-group">
+            <span class="icon">⭐</span>
+            <span class="label">src/</span>
+            <span class="toggle-icon">▾</span>
+        </div>
+        <div class="folder-children" id="src-group" style="max-height:3000px">
+
+            <div class="tree-section-label indent-2">⚙️ config/</div>
+            <div class="tree-item file indent-3" data-item="database">
+                <span class="icon">🔌</span>
+                <span class="label">database.js</span>
+            </div>
+            <div class="tree-item file indent-3" data-item="logger">
+                <span class="icon">📝</span>
+                <span class="label">logger.js</span>
+            </div>
+            <div class="tree-item file indent-3" data-item="morganConfig">
+                <span class="icon">📊</span>
+                <span class="label">morganConfig.js</span>
+            </div>
+
+            <div class="tree-divider"></div>
+
+            <div class="tree-section-label indent-2">🧠 controllers/</div>
+            <div class="tree-item file indent-3" data-item="authController">
+                <span class="icon">🔐</span>
+                <span class="label">authController.js</span>
+            </div>
+            <div class="tree-item file indent-3" data-item="productController">
+                <span class="icon">📦</span>
+                <span class="label">productController.js</span>
+            </div>
+            <div class="tree-item file indent-3" data-item="orderController">
+                <span class="icon">🛒</span>
+                <span class="label">orderController.js</span>
+            </div>
+
+            <div class="tree-divider"></div>
+
+            <div class="tree-section-label indent-2">🛡️ middleware/</div>
+            <div class="tree-item file indent-3" data-item="auth">
+                <span class="icon">🔒</span>
+                <span class="label">auth.js</span>
+            </div>
+            <div class="tree-item file indent-3" data-item="errorHandler">
+                <span class="icon">⚠️</span>
+                <span class="label">errorHandler.js</span>
+            </div>
+            <div class="tree-item file indent-3" data-item="rateLimiter">
+                <span class="icon">⏱️</span>
+                <span class="label">rateLimiter.js</span>
+            </div>
+            <div class="tree-item file indent-3" data-item="sanitize">
+                <span class="icon">🧹</span>
+                <span class="label">sanitize.js</span>
+            </div>
+            <div class="tree-item file indent-3" data-item="validation">
+                <span class="icon">✅</span>
+                <span class="label">validation.js</span>
+            </div>
+
+            <div class="tree-divider"></div>
+
+            <div class="tree-section-label indent-2">📐 models/</div>
+            <div class="tree-item file indent-3" data-item="User">
+                <span class="icon">👤</span>
+                <span class="label">User.js</span>
+            </div>
+            <div class="tree-item file indent-3" data-item="Product">
+                <span class="icon">📦</span>
+                <span class="label">Product.js</span>
+            </div>
+            <div class="tree-item file indent-3" data-item="Order">
+                <span class="icon">🛒</span>
+                <span class="label">Order.js</span>
+            </div>
+
+            <div class="tree-divider"></div>
+
+            <div class="tree-section-label indent-2">🔀 routes/</div>
+            <div class="tree-item file indent-3" data-item="authRoutes">
+                <span class="icon">🔐</span>
+                <span class="label">auth.js</span>
+            </div>
+            <div class="tree-item file indent-3" data-item="productRoutes">
+                <span class="icon">📦</span>
+                <span class="label">products.js</span>
+            </div>
+            <div class="tree-item file indent-3" data-item="orderRoutes">
+                <span class="icon">🛒</span>
+                <span class="label">orders.js</span>
+            </div>
+
+            <div class="tree-divider"></div>
+
+            <div class="tree-section-label indent-2">🔧 utils/</div>
+            <div class="tree-item folder indent-2" data-item="utils">
+                <span class="icon">🔧</span>
+                <span class="label">utils/</span>
+            </div>
+
+            <div class="tree-divider"></div>
+
+            <div class="tree-section-label indent-2">✅ validators/</div>
+            <div class="tree-item file indent-3" data-item="authValidators">
+                <span class="icon">🔐</span>
+                <span class="label">authValidators.js</span>
+            </div>
+            <div class="tree-item file indent-3" data-item="productValidators">
+                <span class="icon">📦</span>
+                <span class="label">productValidators.js</span>
+            </div>
+            <div class="tree-item file indent-3" data-item="orderValidators">
+                <span class="icon">🛒</span>
+                <span class="label">orderValidators.js</span>
+            </div>
+
+            <div class="tree-divider"></div>
+
+            <div class="tree-item file indent-2" data-item="app">
+                <span class="icon">⚙️</span>
+                <span class="label">app.js</span>
+            </div>
+            <div class="tree-item file indent-2" data-item="server">
+                <span class="icon">🚀</span>
+                <span class="label">server.js</span>
+            </div>
+        </div>
+
+        <div class="tree-divider"></div>
+
+        <!-- ROOT FILES -->
+        <div class="tree-section-label">📄 Raíz del proyecto</div>
+        <div class="tree-item config indent-1" data-item="env">
+            <span class="icon">🔐</span>
+            <span class="label">.env</span>
+        </div>
+        <div class="tree-item config indent-1" data-item="gitignore">
+            <span class="icon">🚫</span>
+            <span class="label">.gitignore</span>
+        </div>
+        <div class="tree-item file indent-1" data-item="readme">
+            <span class="icon">📖</span>
+            <span class="label">BACKEND_README.md</span>
+        </div>
+        <div class="tree-item config indent-1" data-item="package">
+            <span class="icon">📦</span>
+            <span class="label">package.json</span>
+        </div>
+        <div class="tree-item config indent-1" data-item="packagelock">
+            <span class="icon">🔒</span>
+            <span class="label">package-lock.json</span>
+        </div>
+        <div class="tree-item file indent-1" data-item="seed">
+            <span class="icon">🌱</span>
+            <span class="label">seed-products.js</span>
+        </div>
+    </div>
+</div>
+
+<!-- CONTENT VIEW -->
+<div class="view" id="contentView">
+    <div class="content-view" id="contentInner"></div>
+</div>
+
+<script>
+const contentData = {
+    backend: {
+        emoji: '📁',
+        title: 'backend/',
+        breadcrumb: 'backend/',
+        sections: [
+            { title: '¿Qué es?', content: 'Carpeta raíz del proyecto backend de TechStore Pro. Contiene toda la lógica del servidor, configuraciones y código de la API REST.', type: 'normal' },
+            { title: '📚 Analogía', content: 'Es como el <strong>edificio completo</strong> de una empresa. Dentro están todas las oficinas, departamentos, sistemas y personas que hacen funcionar el negocio.', type: 'analogy' },
+            { title: 'Contenido Principal', list: ['<strong>src/</strong> - Todo el código fuente', '<strong>logs/</strong> - Registros del servidor', '<strong>node_modules/</strong> - Dependencias', '<strong>Archivos de configuración</strong> - package.json, .env, etc.'], type: 'normal' }
+        ],
+        badge: { text: '❌ NO modificar la raíz', type: 'no' }
+    },
+    logs: {
+        emoji: '📋',
+        title: 'logs/',
+        breadcrumb: 'backend/ > logs/',
+        sections: [
+            { title: '¿Qué es?', content: 'Carpeta donde se guardan todos los <strong>registros (logs)</strong> del servidor. Cada acción, error o evento queda documentado aquí.', type: 'normal' },
+            { title: '📚 Analogía', content: 'Es el <strong>libro de registros</strong> de un hotel donde anotan: quién entró, a qué hora, si hubo problemas, quién llamó a recepción, etc.', type: 'analogy' },
+            { title: '¿Para qué sirve?', list: ['Registrar cada petición HTTP que llega al servidor', 'Guardar errores que ocurran durante la ejecución', 'Ayudar a detectar y solucionar problemas', 'Auditoría y seguimiento de actividad'], type: 'normal' }
+        ],
+        badge: { text: '❌ NO tocar - Se genera automáticamente', type: 'no' }
+    },
+    node_modules: {
+        emoji: '📦',
+        title: 'node_modules/',
+        breadcrumb: 'backend/ > node_modules/',
+        sections: [
+            { title: '¿Qué es?', content: 'Carpeta con <strong>todas las librerías y dependencias</strong> que el proyecto necesita para funcionar.', type: 'normal' },
+            { title: '📚 Analogía', content: 'Es la <strong>despensa del restaurante</strong> con todos los ingredientes comprados a proveedores externos.', type: 'analogy' },
+            { title: 'Dependencias Importantes', list: ['<strong>express</strong> - Framework web', '<strong>mongoose</strong> - Conexión con MongoDB', '<strong>jsonwebtoken</strong> - Autenticación JWT', '<strong>bcrypt</strong> - Encriptación de contraseñas'], type: 'normal' },
+            { title: '⚠️ MUY IMPORTANTE', content: 'Esta carpeta <strong>NO se sube a GitHub</strong>. Se descarga ejecutando <code>npm install</code>', type: 'warning' }
+        ],
+        badge: { text: '❌ NO modificar - Se genera con npm install', type: 'no' }
+    },
+    src: {
+        emoji: '⭐',
+        title: 'src/',
+        breadcrumb: 'backend/ > src/',
+        sections: [
+            { title: '¿Qué es?', content: 'La carpeta <strong>MÁS IMPORTANTE</strong> del proyecto. Contiene TODO el código fuente del backend.', type: 'success' },
+            { title: '📚 Analogía', content: 'Es el <strong>corazón del edificio</strong>. Aquí están todas las oficinas activas.', type: 'analogy' },
+            { title: 'Estructura Interna', list: ['<strong>config/</strong> - Configuraciones generales', '<strong>controllers/</strong> - Lógica de negocio', '<strong>middleware/</strong> - Seguridad y validación', '<strong>models/</strong> - Estructura de datos', '<strong>routes/</strong> - Definición de URLs', '<strong>validators/</strong> - Reglas de validación'], type: 'normal' }
+        ],
+        badge: { text: '📖 ESTUDIAR - Código principal aquí', type: 'important' }
+    },
+    database: {
+        emoji: '🔌',
+        title: 'database.js',
+        breadcrumb: 'backend/ > src/ > config/ > database.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Archivo que establece la <strong>conexión con MongoDB Atlas</strong> (base de datos en la nube).', type: 'normal' },
+            { title: '📚 Analogía', content: 'Es el <strong>cable de internet</strong> que conecta tu computador con el router. Sin esta conexión, no hay acceso a los datos.', type: 'analogy' },
+            { title: '¿Qué hace?', list: ['Lee la URL de MongoDB desde variables de entorno (.env)', 'Establece la conexión con la base de datos', 'Maneja errores de conexión', 'Confirma cuando la conexión es exitosa'], type: 'normal' }
+        ],
+        badge: { text: '❌ NO tocar', type: 'no' }
+    },
+    logger: {
+        emoji: '📝',
+        title: 'logger.js',
+        breadcrumb: 'backend/ > src/ > config/ > logger.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Archivo que configura <strong>cómo se guardan los logs</strong> del sistema.', type: 'normal' },
+            { title: '📚 Analogía', content: 'Es quien decide <strong>qué escribir en el libro de registros</strong> y qué ignorar.', type: 'analogy' },
+            { title: 'Configuración', list: ['Define niveles de log (info, warn, error)', 'Especifica formato de mensajes', 'Determina dónde se guardan (carpeta logs/)', 'Configura rotación de archivos por fecha'], type: 'normal' }
+        ],
+        badge: { text: '❌ NO modificar', type: 'no' }
+    },
+    morganConfig: {
+        emoji: '📊',
+        title: 'morganConfig.js',
+        breadcrumb: 'backend/ > src/ > config/ > morganConfig.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Archivo que configura el <strong>formato de logs HTTP</strong> (peticiones y respuestas).', type: 'normal' },
+            { title: '📚 Analogía', content: 'Es como el <strong>formato del recibo</strong> que te dan en una tienda.', type: 'analogy' },
+            { title: '¿Qué registra?', list: ['Método HTTP (GET, POST, etc.)', 'URL solicitada', 'Código de respuesta (200, 404, etc.)', 'Tiempo de respuesta', 'IP del cliente'], type: 'normal' }
+        ],
+        badge: { text: '❌ NO modificar', type: 'no' }
+    },
+    controllers: {
+        emoji: '🧠',
+        title: 'controllers/',
+        breadcrumb: 'backend/ > src/ > controllers/',
+        sections: [
+            { title: '¿Qué es?', content: 'Carpeta que contiene la <strong>lógica principal de negocio</strong>. Aquí está el código que HACE las cosas.', type: 'success' },
+            { title: '📚 Analogía', content: 'Son los <strong>chefs de la cocina</strong>. Cada archivo es un chef especializado en un área.', type: 'analogy' },
+            { title: 'Controllers Principales', list: ['<strong>authController.js</strong> - Maneja registro, login, logout', '<strong>productController.js</strong> - CRUD de productos', '<strong>orderController.js</strong> - Gestión de pedidos'], type: 'normal' }
+        ],
+        badge: { text: '📖 ENTENDER - Lógica de endpoints', type: 'important' }
+    },
+    authController: {
+        emoji: '🔐',
+        title: 'authController.js',
+        breadcrumb: 'backend/ > src/ > controllers/ > authController.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Controller que maneja toda la <strong>autenticación de usuarios</strong>: registro, login, logout, perfil.', type: 'normal' },
+            { title: '📚 Analogía', content: 'Es el <strong>departamento de seguridad</strong> que verifica identidades y emite credenciales.', type: 'analogy' },
+            { title: 'Funciones Principales', list: ['<strong>register()</strong> - Registrar nuevo usuario', '<strong>login()</strong> - Iniciar sesión (devuelve token JWT)', '<strong>logout()</strong> - Cerrar sesión', '<strong>getProfile()</strong> - Obtener datos del usuario'], type: 'normal' }
+        ],
+        badge: { text: '📖 ENTENDER para consumir /api/auth/*', type: 'important' }
+    },
+    productController: {
+        emoji: '📦',
+        title: 'productController.js',
+        breadcrumb: 'backend/ > src/ > controllers/ > productController.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Controller que gestiona el <strong>catálogo de productos</strong>: listar, crear, actualizar, eliminar.', type: 'normal' },
+            { title: 'Funciones Principales', list: ['<strong>getAllProducts()</strong> - Listar todos los productos', '<strong>getProductById()</strong> - Ver un producto específico', '<strong>createProduct()</strong> - Crear producto (solo admin)', '<strong>updateProduct()</strong> - Actualizar producto (solo admin)', '<strong>deleteProduct()</strong> - Eliminar producto (solo admin)'], type: 'normal' }
+        ],
+        badge: { text: '📖 ENTENDER para consumir /api/products/*', type: 'important' }
+    },
+    orderController: {
+        emoji: '🛒',
+        title: 'orderController.js',
+        breadcrumb: 'backend/ > src/ > controllers/ > orderController.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Controller que gestiona los <strong>pedidos de clientes</strong>: crear, consultar, actualizar estado.', type: 'normal' },
+            { title: 'Funciones Principales', list: ['<strong>createOrder()</strong> - Crear nuevo pedido', '<strong>getMyOrders()</strong> - Ver mis pedidos', '<strong>getOrderById()</strong> - Ver detalle de un pedido', '<strong>updateOrderStatus()</strong> - Cambiar estado (solo admin)'], type: 'normal' }
+        ],
+        badge: { text: '📖 ENTENDER para consumir /api/orders/*', type: 'important' }
+    },
+    middleware: {
+        emoji: '🛡️',
+        title: 'middleware/',
+        breadcrumb: 'backend/ > src/ > middleware/',
+        sections: [
+            { title: '¿Qué es?', content: 'Carpeta con <strong>interceptores</strong> que se ejecutan ANTES de llegar al controller. Son filtros de seguridad y validación.', type: 'normal' },
+            { title: '📚 Analogía', content: 'Son los <strong>guardias de seguridad</strong> en la entrada de un edificio. Verifican tu identidad, revisan permisos.', type: 'analogy' },
+            { title: 'Middleware Disponibles', list: ['<strong>auth.js</strong> - Verificar token JWT', '<strong>errorHandler.js</strong> - Manejar errores', '<strong>rateLimiter.js</strong> - Limitar peticiones', '<strong>sanitize.js</strong> - Limpiar datos maliciosos', '<strong>validation.js</strong> - Validar formato de datos'], type: 'normal' }
+        ],
+        badge: { text: '⚠️ ENTENDER CONCEPTOS', type: 'important' }
+    },
+    auth: {
+        emoji: '🔒',
+        title: 'auth.js (middleware)',
+        breadcrumb: 'backend/ > src/ > middleware/ > auth.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Middleware que <strong>verifica que el usuario esté autenticado</strong> revisando el token JWT.', type: 'normal' },
+            { title: '📚 Analogía', content: 'Es el <strong>guardia que pide tu credencial</strong> antes de dejarte pasar a zonas restringidas.', type: 'analogy' },
+            { title: 'Flujo', content: '1. Usuario hace petición → 2. Middleware verifica token → ✅ Token válido: continúa al controller | ❌ Token inválido: responde 401 Unauthorized', type: 'normal' },
+            { title: '⚠️ ¿Por qué es importante?', content: 'Protege rutas privadas. Sin token válido, no puedes ver perfil, crear pedidos, etc.', type: 'warning' }
+        ],
+        badge: { text: '⚠️ ENTENDER - Crucial para autenticación', type: 'important' }
+    },
+    errorHandler: {
+        emoji: '⚠️',
+        title: 'errorHandler.js',
+        breadcrumb: 'backend/ > src/ > middleware/ > errorHandler.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Middleware que <strong>captura todos los errores</strong> y devuelve respuestas uniformes y amigables.', type: 'normal' },
+            { title: '📚 Analogía', content: 'Es el <strong>departamento de atención al cliente</strong> que convierte errores técnicos en mensajes comprensibles.', type: 'analogy' },
+            { title: 'Sin errorHandler', content: '❌ El servidor devuelve: <code>Cannot read property "x" of undefined</code>', type: 'warning' },
+            { title: 'Con errorHandler', content: '✅ Respuesta limpia: <code>{ "error": "Producto no encontrado" }</code>', type: 'success' }
+        ],
+        badge: { text: '⚠️ ENTENDER conceptualmente', type: 'important' }
+    },
+    rateLimiter: {
+        emoji: '⏱️',
+        title: 'rateLimiter.js',
+        breadcrumb: 'backend/ > src/ > middleware/ > rateLimiter.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Middleware que <strong>limita cuántas peticiones</strong> puede hacer un usuario en un período de tiempo.', type: 'normal' },
+            { title: '¿Por qué es importante?', content: 'Previene <strong>ataques de denegación de servicio</strong> (DoS) donde alguien hace miles de peticiones por segundo.', type: 'warning' },
+            { title: 'Ejemplo', content: 'Máximo 100 peticiones por 15 minutos. Si alguien intenta más: <code>"Demasiadas peticiones, intenta más tarde"</code>', type: 'normal' }
+        ],
+        badge: { text: '⚠️ ENTENDER - Seguridad', type: 'important' }
+    },
+    sanitize: {
+        emoji: '🧹',
+        title: 'sanitize.js',
+        breadcrumb: 'backend/ > src/ > middleware/ > sanitize.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Middleware que <strong>limpia los datos</strong> que llegan para prevenir ataques de inyección de código.', type: 'normal' },
+            { title: '¿Qué hace?', content: 'Entrada maliciosa: <code>&lt;script&gt;alert("hack")&lt;/script&gt;</code><br><br>Después de sanitize: <code>scriptalert("hack")script</code>', type: 'warning' },
+            { title: '📚 Analogía', content: 'Es el <strong>escáner de seguridad</strong> del aeropuerto que detecta objetos peligrosos en tu equipaje.', type: 'analogy' }
+        ],
+        badge: { text: '⚠️ ENTENDER - Seguridad crítica', type: 'important' }
+    },
+    validation: {
+        emoji: '✅',
+        title: 'validation.js',
+        breadcrumb: 'backend/ > src/ > middleware/ > validation.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Middleware que <strong>ejecuta las validaciones</strong> definidas en la carpeta validators/.', type: 'normal' },
+            { title: 'Flujo', content: 'Datos llegan → validation.js revisa reglas → ✅ Todo bien: continúa | ❌ Algo mal: responde error detallado', type: 'normal' },
+            { title: '📚 Analogía', content: 'Es el <strong>inspector de calidad</strong> que revisa que todo cumpla con las especificaciones.', type: 'analogy' }
+        ],
+        badge: { text: '⚠️ ENTENDER - Por qué fallan peticiones', type: 'important' }
+    },
+    models: {
+        emoji: '📐',
+        title: 'models/',
+        breadcrumb: 'backend/ > src/ > models/',
+        sections: [
+            { title: '¿Qué es?', content: 'Carpeta que define la <strong>estructura de los datos</strong> en MongoDB. Son los "moldes" o "plantillas".', type: 'success' },
+            { title: '📚 Analogía', content: 'Son los <strong>moldes o plantillas</strong> que determinan cómo debe verse cada tipo de documento en la base de datos.', type: 'analogy' },
+            { title: '¿Los aprendices necesitan entenderlo?', content: '✅ <strong>SÍ - MUY IMPORTANTE</strong> - Para saber EXACTAMENTE qué datos enviar desde React', type: 'success' }
+        ],
+        badge: { text: '✅ ESTUDIAR - Crucial para enviar datos', type: 'yes' }
+    },
+    User: {
+        emoji: '👤',
+        title: 'User.js',
+        breadcrumb: 'backend/ > src/ > models/ > User.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Define <strong>cómo se guarda un usuario</strong> en la base de datos.', type: 'normal' },
+            { title: 'Estructura', list: ['<strong>name</strong> - String (nombre completo)', '<strong>email</strong> - String (único)', '<strong>password</strong> - String (hasheada con bcrypt)', '<strong>role</strong> - String ("user" o "admin")', '<strong>createdAt</strong> - Date (fecha de registro)', '<strong>updatedAt</strong> - Date (última actualización)'], type: 'normal' },
+            { title: 'Métodos Especiales', list: ['<strong>comparePassword()</strong> - Compara contraseñas (para login)', '<strong>generateAuthToken()</strong> - Genera token JWT'], type: 'success' }
+        ],
+        badge: { text: '✅ ESTUDIAR - Para formularios de registro/login', type: 'yes' }
+    },
+    Product: {
+        emoji: '📦',
+        title: 'Product.js',
+        breadcrumb: 'backend/ > src/ > models/ > Product.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Define <strong>cómo se guarda un producto</strong> en la base de datos.', type: 'normal' },
+            { title: 'Estructura', list: ['<strong>name</strong> - String (nombre del producto)', '<strong>description</strong> - String (descripción)', '<strong>price</strong> - Number (precio)', '<strong>category</strong> - String (categoría)', '<strong>image</strong> - String (URL de imagen)', '<strong>stock</strong> - Number (cantidad disponible)', '<strong>featured</strong> - Boolean (¿es destacado?)'], type: 'normal' }
+        ],
+        badge: { text: '✅ ESTUDIAR - Para mostrar productos en UI', type: 'yes' }
+    },
+    Order: {
+        emoji: '🛒',
+        title: 'Order.js',
+        breadcrumb: 'backend/ > src/ > models/ > Order.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Define <strong>cómo se guarda un pedido</strong> en la base de datos.', type: 'normal' },
+            { title: 'Estructura', list: ['<strong>user</strong> - ObjectId (referencia al usuario)', '<strong>items</strong> - Array (productos, cantidad, precio)', '<strong>total</strong> - Number (total del pedido)', '<strong>status</strong> - String (pending, processing, completed)', '<strong>shippingAddress</strong> - Object (dirección de envío)'], type: 'normal' }
+        ],
+        badge: { text: '✅ ESTUDIAR - Para crear pedidos desde carrito', type: 'yes' }
+    },
+    routes: {
+        emoji: '🔀',
+        title: 'routes/',
+        breadcrumb: 'backend/ > src/ > routes/',
+        sections: [
+            { title: '¿Qué es?', content: 'Carpeta que define las <strong>URLs disponibles</strong> en la API y qué controller maneja cada una.', type: 'success' },
+            { title: '📚 Analogía', content: 'Es el <strong>menú del restaurante</strong> que lista todos los platillos disponibles y quién los prepara.', type: 'analogy' },
+            { title: '¿Los aprendices necesitan entenderlo?', content: '✅✅✅ <strong>ABSOLUTAMENTE SÍ</strong> - Estas son las URLs que van a usar en React', type: 'success' }
+        ],
+        badge: { text: '✅ MEMORIZAR - URLs que usarás en React', type: 'yes' }
+    },
+    authRoutes: {
+        emoji: '🔐',
+        title: 'auth.js (routes)',
+        breadcrumb: 'backend/ > src/ > routes/ > auth.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Define todas las <strong>rutas de autenticación</strong>.', type: 'normal' },
+            { title: 'Endpoints Disponibles', list: ['<strong>POST /api/auth/register</strong> → registrar usuario', '<strong>POST /api/auth/login</strong> → iniciar sesión', '<strong>POST /api/auth/logout</strong> → cerrar sesión', '<strong>GET /api/auth/profile</strong> → obtener perfil'], type: 'success' }
+        ],
+        badge: { text: '✅ MEMORIZAR estas URLs', type: 'yes' }
+    },
+    productRoutes: {
+        emoji: '📦',
+        title: 'products.js (routes)',
+        breadcrumb: 'backend/ > src/ > routes/ > products.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Define todas las <strong>rutas de productos</strong>.', type: 'normal' },
+            { title: 'Endpoints Disponibles', list: ['<strong>GET /api/products</strong> → listar todos', '<strong>GET /api/products/:id</strong> → ver uno', '<strong>POST /api/products</strong> → crear (admin)', '<strong>PUT /api/products/:id</strong> → actualizar (admin)', '<strong>DELETE /api/products/:id</strong> → eliminar (admin)'], type: 'success' }
+        ],
+        badge: { text: '✅ MEMORIZAR estas URLs', type: 'yes' }
+    },
+    orderRoutes: {
+        emoji: '🛒',
+        title: 'orders.js (routes)',
+        breadcrumb: 'backend/ > src/ > routes/ > orders.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Define todas las <strong>rutas de pedidos</strong>.', type: 'normal' },
+            { title: 'Endpoints Disponibles', list: ['<strong>POST /api/orders</strong> → crear pedido', '<strong>GET /api/orders</strong> → mis pedidos', '<strong>GET /api/orders/:id</strong> → ver uno', '<strong>PATCH /api/orders/:id/status</strong> → actualizar estado (admin)'], type: 'success' }
+        ],
+        badge: { text: '✅ MEMORIZAR estas URLs', type: 'yes' }
+    },
+    utils: {
+        emoji: '🔧',
+        title: 'utils/',
+        breadcrumb: 'backend/ > src/ > utils/',
+        sections: [
+            { title: '¿Qué es?', content: 'Carpeta con <strong>funciones auxiliares reutilizables</strong> que se usan en varios lugares.', type: 'normal' },
+            { title: '📚 Analogía', content: 'Son las <strong>herramientas del cajón</strong> que usas en varias recetas: batidora, cuchillos, balanza.', type: 'analogy' },
+            { title: 'Ejemplos de Utilidades', list: ['Generar números de pedido únicos', 'Formatear precios', 'Enviar emails', 'Calcular descuentos'], type: 'normal' }
+        ],
+        badge: { text: '❌ NO tocar - Son utilidades internas', type: 'no' }
+    },
+    validators: {
+        emoji: '✅',
+        title: 'validators/',
+        breadcrumb: 'backend/ > src/ > validators/',
+        sections: [
+            { title: '¿Qué es?', content: 'Carpeta que define las <strong>reglas de validación</strong> para cada endpoint.', type: 'success' },
+            { title: '📚 Analogía', content: 'Son las <strong>listas de requisitos</strong> que debe cumplir cada solicitud antes de ser procesada.', type: 'analogy' },
+            { title: '¿Los aprendices necesitan entenderlo?', content: '✅ <strong>SÍ</strong> - Para saber por qué sus peticiones son rechazadas y qué formato usar', type: 'success' }
+        ],
+        badge: { text: '✅ ENTENDER - Por qué fallan peticiones', type: 'yes' }
+    },
+    authValidators: {
+        emoji: '🔐',
+        title: 'authValidators.js',
+        breadcrumb: 'backend/ > src/ > validators/ > authValidators.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Define las <strong>reglas de validación</strong> para registro y login.', type: 'normal' },
+            { title: 'Validaciones de Registro', list: ['<strong>name</strong> - No puede estar vacío', '<strong>email</strong> - Debe ser email válido', '<strong>password</strong> - Mínimo 6 caracteres'], type: 'normal' },
+            { title: 'Si los datos están mal', content: 'Responde con: <code>{ "errors": [{ "field": "email", "message": "Email inválido" }] }</code>', type: 'warning' }
+        ],
+        badge: { text: '✅ ENTENDER para validar formularios', type: 'yes' }
+    },
+    productValidators: {
+        emoji: '📦',
+        title: 'productValidators.js',
+        breadcrumb: 'backend/ > src/ > validators/ > productValidators.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Define las <strong>reglas de validación</strong> para crear/actualizar productos.', type: 'normal' },
+            { title: 'Validaciones', list: ['<strong>name</strong> - No puede estar vacío', '<strong>price</strong> - Debe ser número positivo', '<strong>stock</strong> - Debe ser entero positivo', '<strong>category</strong> - Debe ser: laptops, smartphones o accessories'], type: 'normal' }
+        ],
+        badge: { text: '✅ ENTENDER - Formato correcto', type: 'yes' }
+    },
+    orderValidators: {
+        emoji: '🛒',
+        title: 'orderValidators.js',
+        breadcrumb: 'backend/ > src/ > validators/ > orderValidators.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Define las <strong>reglas de validación</strong> para crear pedidos.', type: 'normal' },
+            { title: 'Validaciones', list: ['<strong>items</strong> - Debe ser array no vacío', '<strong>items[].product</strong> - Debe ser ID de MongoDB válido', '<strong>items[].quantity</strong> - Debe ser entero mayor a 0', '<strong>shippingAddress</strong> - Todos los campos requeridos'], type: 'normal' }
+        ],
+        badge: { text: '✅ ENTENDER - Estructura de pedidos', type: 'yes' }
+    },
+    app: {
+        emoji: '⚙️',
+        title: 'app.js',
+        breadcrumb: 'backend/ > src/ > app.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Archivo que <strong>configura Express</strong> y conecta todos los componentes del backend.', type: 'normal' },
+            { title: '📚 Analogía', content: 'Es el <strong>plano arquitectónico</strong> del edificio que indica dónde va cada cosa y cómo se conecta todo.', type: 'analogy' },
+            { title: 'Responsabilidades', list: ['Configurar middleware globales (CORS, JSON parser)', 'Registrar las rutas (auth, products, orders)', 'Configurar manejo de errores', 'Definir puerto del servidor'], type: 'normal' }
+        ],
+        badge: { text: '❌ NO modificar - Ya configurado', type: 'no' }
+    },
+    server: {
+        emoji: '🚀',
+        title: 'server.js',
+        breadcrumb: 'backend/ > src/ > server.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Archivo que <strong>inicia el servidor</strong> y pone todo a funcionar.', type: 'normal' },
+            { title: '¿Qué hace?', list: ['Importa app.js', 'Conecta a MongoDB', 'Inicia el servidor en puerto 3000', 'Muestra mensaje de confirmación'], type: 'normal' },
+            { title: '📚 Analogía', content: 'Es el <strong>botón de encendido</strong> que arranca toda la maquinaria.', type: 'analogy' }
+        ],
+        badge: { text: '❌ NO modificar', type: 'no' }
+    },
+    env: {
+        emoji: '🔐',
+        title: '.env',
+        breadcrumb: 'backend/ > .env',
+        sections: [
+            { title: '¿Qué es?', content: 'Archivo con <strong>variables de entorno</strong> (configuraciones secretas y sensibles).', type: 'warning' },
+            { title: 'Contenido Típico', list: ['<strong>MONGODB_URI</strong> - URL de conexión a MongoDB', '<strong>JWT_SECRET</strong> - Clave secreta para tokens', '<strong>PORT</strong> - Puerto del servidor', '<strong>NODE_ENV</strong> - Entorno (development/production)'], type: 'normal' },
+            { title: '⚠️ MUY IMPORTANTE', content: 'Este archivo <strong>NO se sube a GitHub</strong>. Contiene información sensible como contraseñas.', type: 'warning' }
+        ],
+        badge: { text: '❌ NO tocar - Credenciales sensibles', type: 'no' }
+    },
+    gitignore: {
+        emoji: '🚫',
+        title: '.gitignore',
+        breadcrumb: 'backend/ > .gitignore',
+        sections: [
+            { title: '¿Qué es?', content: 'Archivo que le dice a Git <strong>qué archivos/carpetas debe ignorar</strong> (no subir a GitHub).', type: 'normal' },
+            { title: 'Qué se ignora', list: ['<strong>node_modules/</strong> - Muy pesado', '<strong>.env</strong> - Información sensible', '<strong>logs/</strong> - Archivos temporales', '<strong>*.log</strong> - Logs generados'], type: 'normal' },
+            { title: '¿Por qué es importante?', content: 'Evita subir archivos pesados y protege información sensible.', type: 'success' }
+        ],
+        badge: { text: '❌ NO modificar', type: 'no' }
+    },
+    readme: {
+        emoji: '📖',
+        title: 'BACKEND_README.md',
+        breadcrumb: 'backend/ > BACKEND_README.md',
+        sections: [
+            { title: '¿Qué es?', content: 'Archivo de <strong>documentación oficial</strong> del backend.', type: 'normal' },
+            { title: 'Contenido', list: ['Instrucciones de instalación', 'Lista completa de endpoints', 'Ejemplos de peticiones', 'Solución de problemas comunes', 'Comandos disponibles'], type: 'success' },
+            { title: '¿Los aprendices necesitan leerlo?', content: '✅ <strong>SÍ - ES SU GUÍA PRINCIPAL</strong> para usar el backend', type: 'success' }
+        ],
+        badge: { text: '✅ LEER - Documentación oficial', type: 'yes' }
+    },
+    package: {
+        emoji: '📦',
+        title: 'package.json',
+        breadcrumb: 'backend/ > package.json',
+        sections: [
+            { title: '¿Qué es?', content: 'Archivo de <strong>configuración de npm</strong>. Define el proyecto, dependencias y scripts.', type: 'normal' },
+            { title: 'Secciones Importantes', list: ['<strong>name, version, description</strong> - Info del proyecto', '<strong>scripts</strong> - Comandos disponibles (start, dev, seed)', '<strong>dependencies</strong> - Librerías necesarias', '<strong>devDependencies</strong> - Herramientas de desarrollo'], type: 'normal' },
+            { title: 'Scripts Disponibles', list: ['<code>npm start</code> - Iniciar servidor', '<code>npm run dev</code> - Modo desarrollo (nodemon)', '<code>npm run seed</code> - Poblar base de datos'], type: 'success' }
+        ],
+        badge: { text: '⚠️ ENTENDER BÁSICAMENTE', type: 'important' }
+    },
+    packagelock: {
+        emoji: '🔒',
+        title: 'package-lock.json',
+        breadcrumb: 'backend/ > package-lock.json',
+        sections: [
+            { title: '¿Qué es?', content: 'Archivo que <strong>bloquea las versiones exactas</strong> de las dependencias.', type: 'normal' },
+            { title: '¿Por qué existe?', content: 'Asegura que todos instalen las <strong>MISMAS versiones</strong> de las librerías, evitando problemas de compatibilidad.', type: 'normal' },
+            { title: '📚 Analogía', content: 'Es como un <strong>contrato firmado</strong> que especifica exactamente qué versión de cada ingrediente usar.', type: 'analogy' }
+        ],
+        badge: { text: '❌ NO tocar - Se genera automáticamente', type: 'no' }
+    },
+    seed: {
+        emoji: '🌱',
+        title: 'seed-products.js',
+        breadcrumb: 'backend/ > seed-products.js',
+        sections: [
+            { title: '¿Qué es?', content: 'Script para <strong>poblar la base de datos</strong> con productos iniciales de prueba.', type: 'normal' },
+            { title: 'Cómo ejecutarlo', content: 'Comando: <code>npm run seed</code><br>Resultado: ✅ Agregados 20 productos a la base de datos', type: 'success' },
+            { title: '¿Los aprendices necesitan ejecutarlo?', content: '❌ NO - El instructor ya pobló la base de datos compartida', type: 'warning' }
+        ],
+        badge: { text: '❌ NO ejecutar - Ya hay datos', type: 'no' }
+    }
+};
+
+// Navigation
+function showTree() {
+    document.getElementById('treeView').classList.add('active');
+    document.getElementById('contentView').classList.remove('active');
+    document.getElementById('backBtn').classList.remove('visible');
+    document.getElementById('topbarTitle').textContent = '📂 Backend TechStore Pro';
+}
+
+function showContent(key) {
+    const data = contentData[key];
+    if (!data) return;
+
+    // Build HTML
+    let html = `
+        <div class="content-breadcrumb">${data.breadcrumb}</div>
+        <div class="content-hero">
+            <span class="emoji">${data.emoji}</span>
+            <h1>${data.title}</h1>
+        </div>
+    `;
+
+    data.sections.forEach(s => {
+        let cls = 'section-card';
+        if (s.type === 'analogy') cls += ' analogy';
+        if (s.type === 'warning') cls += ' warning';
+        if (s.type === 'success') cls += ' success';
+
+        html += `<div class="${cls}">`;
+        if (s.title) html += `<h2>${s.title}</h2>`;
+        if (s.content) html += `<p>${s.content}</p>`;
+        if (s.list) {
+            html += '<ul>';
+            s.list.forEach(item => { html += `<li>${item}</li>`; });
+            html += '</ul>';
+        }
+        html += '</div>';
+    });
+
+    if (data.badge) {
+        let bc = 'badge ';
+        if (data.badge.type === 'yes') bc += 'badge-yes';
+        else if (data.badge.type === 'no') bc += 'badge-no';
+        else bc += 'badge-important';
+        html += `<div class="${bc}">${data.badge.text}</div>`;
+    }
+
+    document.getElementById('contentInner').innerHTML = html;
+    document.getElementById('contentInner').scrollTop = 0;
+    document.getElementById('treeView').classList.remove('active');
+    document.getElementById('contentView').classList.add('active');
+    document.getElementById('backBtn').classList.add('visible');
+    document.getElementById('topbarTitle').textContent = data.title;
+    window.scrollTo(0, 0);
+}
+
+// Tree item clicks
+document.querySelectorAll('.tree-item[data-item]').forEach(el => {
+    el.addEventListener('click', () => showContent(el.dataset.item));
+});
+
+// Folder toggles
+document.querySelectorAll('.folder-toggle').forEach(el => {
+    el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const targetId = el.dataset.folder;
+        const children = document.getElementById(targetId);
+        el.classList.toggle('collapsed');
+        if (children) children.classList.toggle('collapsed');
+    });
+});
+</script>
+</body>
+</html>
